@@ -13,8 +13,8 @@ import { Quote } from '@/components/sections/Quote';
 import { TechStack } from '@/components/sections/TechStack';
 import { Separator } from '@/components/ui/Separator';
 
-// Static page, regenerated at most hourly so the GitHub graph stays fresh.
-export const revalidate = 3600;
+// Static page, regenerated every 10 minutes. The GitHub graph also refreshes in the browser.
+export const revalidate = 600;
 
 export default function HomePage() {
   return (
