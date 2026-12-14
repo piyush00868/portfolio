@@ -1,18 +1,23 @@
 import { NextResponse } from 'next/server';
 import { profile } from '@/data/profile';
-import { fetchContributions } from '@/lib/github';
+import { CONTRIBUTIONS_CDN_MAX_AGE, fetchContributions } from '@/lib/github';
 
 /**
  * GET /api/contributions
- * Same contract as the original Vercel function: proxies the GitHub
- * contributions JSON unchanged, edge-cached for an hour (stale for a day),
- * or 502 { error: 'unavailable' } if the upstream fails.
+ * Proxies the GitHub contributions JSON unchanged, or 502
+ * { error: 'unavailable' } if the upstream fails. Cached at the CDN for a few
+ * minutes with only a short stale window, so the graph stays current.
  */
+/** Always run on request; caching is handled by the Cache-Control header above. */
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const data = await fetchContributions(profile.githubUsername);
     return NextResponse.json(data, {
-      headers: { 'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400' },
+      headers: {
+        'Cache-Control': `s-maxage=${CONTRIBUTIONS_CDN_MAX_AGE}, stale-while-revalidate=60`,
+      },
     });
   } catch (err) {
     console.error('GET /api/contributions failed', err);

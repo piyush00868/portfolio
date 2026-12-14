@@ -28,7 +28,7 @@ I build full-stack applications and AI-powered products, with a focus on backend
 - **Hero.** Pixel-art banner, an "open to internships" badge, rotating titles and a live IST clock.
 - **Projects.** Cards open a details modal. Both render from the same data entry.
 - **Tech stack.** Brand logos with category filters.
-- **GitHub activity.** The contribution heatmap is rendered on the server and cached for an hour, so it loads instantly.
+- **GitHub activity.** The contribution heatmap paints instantly from the page's cached copy, then refreshes with live data in the browser.
 - **Navigation.** A sticky navbar whose dot follows the hovered link and tracks the section you're reading. On phones (≤720px) the links collapse into a ☰ menu panel.
 - **Contact page.** A validated form with loading, error and success states, delivered by email through FormSubmit.
 - **Visitor counter**, scroll-reveal animations, a responsive layout, and SEO / Open Graph metadata.
@@ -97,7 +97,7 @@ src/
 │   │   ├── About.tsx  ContactLinks.tsx  Education.tsx  Blog.tsx
 │   │   ├── Projects.tsx
 │   │   ├── TechStack.tsx         + tech-stack/TechStackExplorer.tsx (client, filters)
-│   │   ├── GitHubActivity.tsx    async Server Component
+│   │   ├── GitHubActivity.tsx    async Server Component + github/ContributionGraph.tsx (client, live refresh)
 │   │   └── CallToAction.tsx  Quote.tsx
 │   ├── projects/
 │   │   ├── ProjectCard.tsx       Server-rendered card content
@@ -127,7 +127,8 @@ src/
 │   └── useInView.ts              One-shot intersection (scroll reveal)
 │
 ├── lib/
-│   ├── github.ts                 Fetch + lay out contributions (server-only)
+│   ├── github.ts                 Fetch contributions (server-only)
+│   ├── contributions.ts          Heatmap layout helpers (server + client)
 │   ├── contact.ts                Validation + FormSubmit delivery
 │   ├── visitors.ts               Visitor counter API
 │   ├── theme.ts                  Theme constants + inline init script
@@ -150,7 +151,7 @@ public/
 - **One source of truth for content.** Components never hard-code copy. A project's card and modal both read the same `Project` entry, so they can't drift apart.
 - **Styling is Tailwind-only.** Components are styled with utility classes, with no CSS Modules. Colors are CSS variables in `styles/variables.css`, mapped into Tailwind's theme in `globals.css`, so you write `bg-bg text-muted border-line-strong font-serif` and the classes follow the active theme automatically. `dark:` / `light:` variants key off `<html data-theme>`, not the OS setting. The only hand-written CSS is a few custom utilities (`hl`, `hl-top`, `hl-bottom`, `hatch`) for the dashed lines that bleed 100vw past the frame, since plain utility classes can't express those.
 - **Theme without flash or hydration errors.** An inline script sets `<html data-theme>` before paint. The toggle's sun/moon icon is chosen by CSS from that attribute, so server and client HTML always match.
-- **GitHub graph on the server.** It's fetched at build time and revalidated hourly (ISR). `/api/contributions` keeps the original public contract (same JSON, `s-maxage=3600, stale-while-revalidate=86400`, `502 { error: "unavailable" }` on failure).
+- **GitHub graph that stays current.** The page bakes in a copy (refreshed every 10 minutes) so the graph paints instantly, then the browser fetches `/api/contributions`, which reads live from upstream and is CDN-cached for 5 minutes, and swaps in newer data. Same JSON as before, `502 { error: "unavailable" }` on failure.
 - **Native `<dialog>`** for the project modal, which gives focus trapping, Escape to close and a backdrop without a library.
 
 ## Editing content
